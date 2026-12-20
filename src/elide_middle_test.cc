@@ -93,6 +93,14 @@ TEST(ElideMiddle, ElideAnsiEscapeCodes) {
   EXPECT_EQ("ab..." RED RESET "BC", ElideMiddle(input, 7));
   EXPECT_EQ("ab..." RED "A" RESET "BC", ElideMiddle(input, 8));
   EXPECT_EQ("abcdef" RED "A" RESET "BC", ElideMiddle(input, 9));
+
+  // Trailing 3-byte SGR reset sequence ("\x1b[m") must not be counted as visible.
+  EXPECT_EQ(RED "0123456789" NOTHING,
+            ElideMiddle(RED "0123456789" NOTHING, 10));
+  EXPECT_EQ(RED "01...789" NOTHING,
+            ElideMiddle(RED "0123456789" NOTHING, 8));
+  EXPECT_EQ("" RED NOTHING,
+            ElideMiddle(RED "0123456789" NOTHING, 0));
 }
 
 #undef RESET
