@@ -84,9 +84,9 @@ struct AnsiColorSequenceIterator {
     if (!seq)
       return false;
 
-    // The smallest possible color sequence if '\x1c[0m` and has four
+    // The smallest possible color sequence is '\x1b[m' and has three
     // characters.
-    if (seq + 4 > input_end_)
+    if (seq + 3 > input_end_)
       return false;
 
     if (seq[1] != '[')
@@ -107,7 +107,7 @@ struct AnsiColorSequenceIterator {
       // Not a color sequence. Restart the search after the first
       // character following the [, in case this was a 3-char ANSI
       // sequence (which is ignored here).
-      return FindNextSequenceFrom(seq + 3);
+      return FindNextSequenceFrom(seq + 2);
     }
 
     // Found it!
