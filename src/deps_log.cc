@@ -199,16 +199,12 @@ LoadStatus DepsLog::Load(const string& path, State* state, string* err) {
     bool is_deps = (size >> 31) != 0;
     size = size & 0x7FFFFFFF;
 
-    if (size > kMaxRecordSize || fread(buf, size, 1, f) < 1) {
+    if (size > kMaxRecordSize || (size % 4) != 0 || fread(buf, size, 1, f) < 1) {
       read_failed = true;
       break;
     }
 
     if (is_deps) {
-      if ((size % 4) != 0) {
-        read_failed = true;
-        break;
-      }
       // A deps record stores out_id and a 64-bit mtime (three 4-byte words)
       // ahead of the dependency ids, so the smallest valid one is 12 bytes.
       // A shorter record (truncated write or crafted file) made deps_count

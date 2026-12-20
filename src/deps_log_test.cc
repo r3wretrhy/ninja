@@ -805,6 +805,47 @@ TEST_F(DepsLogTest, MalformedDepsLog) {
               disk.ReadFile(kBadLogFile, &recovered_contents, &err));
     EXPECT_EQ(original_contents, recovered_contents);
   }
+
+  // A path record whose size is not a multiple of 4 must be rejected and
+  // truncated even if its checksum matches the next expected node id.
+  // clang-format off
+  static const uint8_t kUnalignedPathRecord[] = {
+    // size field == 0x00000005 (one path byte + four checksum bytes)
+#if defined(_WIN32) || (defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    0x05, 0x00, 0x00, 0x00,
+#elif defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    0x00, 0x00, 0x00, 0x05,
+#else
+#  error "Unknown endianness."
+#endif
+    // single path byte 'x', then checksum = ~3 (next expected id)
+    'x',
+#if defined(_WIN32) || (defined(__BYTE_ORDER__) && defined(__ORDER_LITTLE_ENDIAN__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__)
+    0xfc, 0xff, 0xff, 0xff,
+#elif defined(__BYTE_ORDER__) && defined(__ORDER_BIG_ENDIAN__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+    0xff, 0xff, 0xff, 0xfc,
+#else
+#  error "Unknown endianness."
+#endif
+  };
+  // clang-format on
+  bad_contents = original_contents;
+  bad_contents.append(reinterpret_cast<const char*>(kUnalignedPathRecord),
+                      sizeof(kUnalignedPathRecord));
+  ASSERT_TRUE(write_bad_log_file(bad_contents)) << strerror(errno);
+  {
+    State state;
+    DepsLog log;
+    err.clear();
+    ASSERT_EQ(LOAD_SUCCESS, log.Load(kBadLogFile, &state, &err));
+    ASSERT_EQ("premature end of file; recovering", err);
+    EXPECT_EQ(3u, log.nodes().size());
+
+    std::string recovered_contents;
+    ASSERT_EQ(FileReader::Okay,
+              disk.ReadFile(kBadLogFile, &recovered_contents, &err));
+    EXPECT_EQ(original_contents, recovered_contents);
+  }
 }
 
 // Verify that recovery correctly removes a structurally-valid but
