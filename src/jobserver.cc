@@ -170,7 +170,6 @@ bool Jobserver::ParseMakeFlagsValue(const char* makeflags_env,
         *error = "Invalid file descriptor pair [" + value.AsString() + "]";
         return false;
       }
-      config->mode = Jobserver::Config::kModePipe;
       continue;
     }
 

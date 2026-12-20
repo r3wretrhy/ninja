@@ -178,6 +178,18 @@ TEST(Jobserver, ParseMakeFlagsValue) {
   ASSERT_FALSE(
       Jobserver::ParseMakeFlagsValue("--jobserver-fds=10,", &config, &error));
   EXPECT_EQ("Invalid file descriptor pair [10,]", error);
+
+  config = {};
+  error.clear();
+  ASSERT_TRUE(Jobserver::ParseMakeFlagsValue("--jobserver-fds=-1,42", &config,
+                                             &error));
+  EXPECT_EQ(Jobserver::Config::kModeNone, config.mode);
+
+  config = {};
+  error.clear();
+  ASSERT_TRUE(Jobserver::ParseMakeFlagsValue("--jobserver-fds=10,-42", &config,
+                                             &error));
+  EXPECT_EQ(Jobserver::Config::kModeNone, config.mode);
 }
 
 TEST(Jobserver, ParseNativeMakeFlagsValue) {
@@ -190,6 +202,13 @@ TEST(Jobserver, ParseNativeMakeFlagsValue) {
   EXPECT_FALSE(Jobserver::ParseNativeMakeFlagsValue("--jobserver-auth=3,4",
                                                     &config, &error));
   EXPECT_EQ(error, "Pipe-based protocol is not supported!");
+
+  // Negative file descriptors disable jobserver mode for --jobserver-fds too.
+  config = {};
+  error.clear();
+  ASSERT_TRUE(Jobserver::ParseNativeMakeFlagsValue("--jobserver-fds=-2,-2",
+                                                   &config, &error));
+  EXPECT_EQ(Jobserver::Config::kModeNone, config.mode);
 
 #ifdef _WIN32
   // --jobserver-auth=NAME works on Windows.
